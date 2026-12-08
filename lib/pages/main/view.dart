@@ -9,6 +9,8 @@ import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
 import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
+import 'package:PiliPlus/piliye_miuix/miuix_config.dart'; // [PiliYe-Miuix]
+import 'package:PiliPlus/piliye_miuix/widgets/miuix_floating_nav_bar.dart'; // [PiliYe-Miuix]
 import 'package:PiliPlus/utils/android/bindings.g.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/desktop/tray_controller.dart';
@@ -151,6 +153,24 @@ class _MainAppState extends PopScopeState<MainApp>
   Widget? get _bottomNav {
     Widget? bottomNav;
     if (_mainController.navigationBars.length > 1) {
+      // [PiliYe-Miuix] 优先使用 Miuix 悬浮胶囊底栏，关闭时自动回退原库逻辑
+      if (MiuixConfig.enabled.value && MiuixConfig.useFloatingNav.value) {
+        return Obx(
+          () => MiuixFloatingNavBar(
+            onDestinationSelected: _mainController.setIndex,
+            selectedIndex: _mainController.selectedIndex.value,
+            destinations: _mainController.navigationBars
+                .map(
+                  (e) => MiuixNavDestination(
+                    label: e.label,
+                    icon: _buildIcon(type: e),
+                    selectedIcon: _buildIcon(type: e, selected: true),
+                  ),
+                )
+                .toList(),
+          ),
+        );
+      }
       if (_mainController.floatingNavBar) {
         bottomNav = Obx(
           () => FloatingNavigationBar(

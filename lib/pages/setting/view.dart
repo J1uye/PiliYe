@@ -8,6 +8,7 @@ import 'package:PiliPlus/pages/about/view.dart';
 import 'package:PiliPlus/pages/login/controller.dart';
 import 'package:PiliPlus/pages/setting/common_setting.dart';
 import 'package:PiliPlus/pages/setting/widgets/multi_select_dialog.dart';
+import 'package:PiliPlus/piliye_miuix/pages/miuix_studio_page.dart'; // [PiliYe-Miuix]
 import 'package:PiliPlus/pages/webdav/view.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
@@ -180,6 +181,13 @@ class _SettingPageState extends State<SettingPage> {
       padding: EdgeInsets.only(bottom: padding.bottom + 100),
       children: [
         _buildSearchItem(theme),
+        // [PiliYe-Miuix] 独立外观中心入口
+        ListTile(
+          onTap: () => Get.to(() => const MiuixStudioPage()),
+          leading: const Icon(Icons.auto_awesome_outlined),
+          title: Text('PiliYe · Miuix 外观中心', style: titleStyle),
+          subtitle: Text('澎湃主题开关、种子色、悬浮底栏与组件体验', style: subTitleStyle),
+        ),
         ..._items
             .take(_items.length - 1)
             .map(

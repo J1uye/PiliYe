@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/style.dart';
+import 'package:PiliPlus/piliye_miuix/miuix_theme.dart'; // [PiliYe-Miuix]
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/font_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -165,10 +166,9 @@ abstract final class ThemeUtils {
         },
       ),
     );
-    if (isDark && Pref.isPureBlackTheme) {
-      return darkenTheme(theme);
-    }
-    return theme;
+    final result = isDark && Pref.isPureBlackTheme ? darkenTheme(theme) : theme;
+    // [PiliYe-Miuix] 叠加 HyperOS / Miuix 主题层（关闭时自动退回原版）
+    return MiuixThemeOverlay.apply(result, isDark: isDark);
   }
 
   static ThemeData darkenTheme(ThemeData theme) {
