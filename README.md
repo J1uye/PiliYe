@@ -1,4 +1,5 @@
 <div align="center">
+  <img width="140" height="140" src="assets/images/piliye_logo.png" alt="PiliYe Logo" />
   <h1>PiliYe</h1>
   <p>基于 <strong>PiliPlus</strong> 二次定制的 Flutter 第三方 BiliBili 客户端 · 融入 <strong>Miuix (HyperOS)</strong> 澎湃视觉风格</p>
 </div>
