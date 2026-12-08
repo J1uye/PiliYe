@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:PiliPlus/piliye_miuix/miuix_config.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,9 +52,67 @@ abstract final class FolmeCurves {
   static final Curve gentle = FolmeSpringCurve(damping: 0.96, response: 0.46);
 }
 
-/// HyperOS / MIUI 风格页面转场（Folme 弹簧侧滑 + 景深后退微缩 + 动态暗角）
+/// SharedView 一镜到底转场源坐标捕获器
+/// 在点击视频卡片瞬间记录卡片的全局 Rect 与圆角半径，
+/// 由紧随其后的 PageRoute 转场一次性消费，超过 1200ms 自动失效。
+abstract final class MiuixSharedOrigin {
+  static const int _maxAgeMs = 1200;
+
+  static Rect? _pendingRect;
+  static double _pendingRadius = 18.0;
+  static int _capturedAtMs = 0;
+
+  /// 捕获当前卡片在屏幕中的全局坐标与圆角半径
+  static void capture(BuildContext context, {double radius = 18.0}) {
+    if (!MiuixConfig.enabled.value ||
+        !MiuixConfig.useFolmeMotion.value ||
+        !MiuixConfig.useSharedView.value) {
+      _pendingRect = null;
+      return;
+    }
+    final renderObject = context.findRenderObject();
+    if (renderObject is! RenderBox ||
+        !renderObject.attached ||
+        !renderObject.hasSize) {
+      return;
+    }
+    final size = renderObject.size;
+    if (!size.width.isFinite ||
+        !size.height.isFinite ||
+        size.width <= 0 ||
+        size.height <= 0) {
+      return;
+    }
+    final offset = renderObject.localToGlobal(Offset.zero);
+    if (!offset.dx.isFinite || !offset.dy.isFinite) {
+      return;
+    }
+    _pendingRect = offset & size;
+    _pendingRadius = (!radius.isFinite || radius < 0) ? 0.0 : radius;
+    _capturedAtMs = DateTime.now().millisecondsSinceEpoch;
+  }
+
+  /// 消费最近一次捕获的卡片坐标（最多消费一次，超时 1200ms 返回 null）
+  static (Rect, double)? consume() {
+    final rect = _pendingRect;
+    _pendingRect = null;
+    if (rect == null) return null;
+    final ageMs = DateTime.now().millisecondsSinceEpoch - _capturedAtMs;
+    if (ageMs < 0 || ageMs > _maxAgeMs) {
+      return null;
+    }
+    return (rect, _pendingRadius);
+  }
+}
+
+/// HyperOS / MIUI 风格页面转场（SharedView 一镜到底 + Folme 弹簧侧滑 + 景深后退微缩 + 动态暗角）
 class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
   const MiuixPageTransitionsBuilder();
+
+  static final Expando<(Rect, double)> _routeOrigins =
+      Expando<(Rect, double)>('miuix_shared_origin');
+  static final Expando<bool> _routeChecked =
+      Expando<bool>('miuix_shared_checked');
 
   @override
   Widget buildTransitions<T>(
@@ -63,6 +122,16 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (_routeChecked[route] == null) {
+      _routeChecked[route] = true;
+      if (MiuixConfig.enabled.value && MiuixConfig.useSharedView.value) {
+        final captured = MiuixSharedOrigin.consume();
+        if (captured != null) {
+          _routeOrigins[route] = captured;
+        }
+      }
+    }
+
     final isUserGesture = route.popGestureInProgress;
 
     final primaryCurve = isUserGesture
@@ -81,12 +150,6 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
             reverseCurve: FolmeCurves.standard.flipped,
           );
 
-    // 新页面从右侧滑入 + 轻微放大就位
-    final slideIn = Tween<Offset>(
-      begin: const Offset(1.0, 0.0),
-      end: Offset.zero,
-    ).animate(primaryCurve);
-
     // 旧页面被压在下方时：向左轻微视差移动 + 景深微缩 + 柔和暗化
     final slideOut = Tween<Offset>(
       begin: Offset.zero,
@@ -103,29 +166,133 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
       end: 0.14,
     ).animate(secondaryCurve);
 
+    final origin = _routeOrigins[route];
+    final screenSize = MediaQuery.sizeOf(context);
+
+    if (origin != null &&
+        screenSize.width >= 1.0 &&
+        screenSize.height >= 1.0) {
+      final (sourceRect, sourceRadius) = origin;
+      final fullRect = Offset.zero & screenSize;
+      final clampedSourceRect = Rect.fromLTWH(
+        sourceRect.left.clamp(-screenSize.width, screenSize.width),
+        sourceRect.top.clamp(-screenSize.height, screenSize.height),
+        sourceRect.width.clamp(1.0, screenSize.width),
+        sourceRect.height.clamp(1.0, screenSize.height),
+      );
+
+      final sharedChild = AnimatedBuilder(
+        animation: primaryCurve,
+        child: child,
+        builder: (context, innerChild) {
+          final rawT = primaryCurve.value;
+          final isCompleted =
+              animation.status == AnimationStatus.completed &&
+              (rawT - 1.0).abs() < 0.0001;
+
+          final clampedT = isCompleted ? 1.0 : rawT.clamp(0.0, 1.0);
+          final lerped = isCompleted
+              ? fullRect
+              : (Rect.lerp(clampedSourceRect, fullRect, rawT) ?? fullRect);
+          final safeWidth = math.max(1.0, lerped.width);
+          final safeHeight = math.max(1.0, lerped.height);
+          final radius =
+              isCompleted ? 0.0 : math.max(0.0, sourceRadius * (1.0 - rawT));
+          final scaleX = safeWidth / screenSize.width;
+          final scaleY = safeHeight / screenSize.height;
+          final scale = isCompleted ? 1.0 : math.max(scaleX, scaleY);
+          final backdropAlpha = isCompleted ? 0.0 : 0.22 * clampedT;
+          final contentOpacity =
+              isCompleted ? 1.0 : (rawT * 4.0).clamp(0.0, 1.0);
+          final shadowAlpha =
+              isCompleted ? 0.0 : 0.18 * (1.0 - clampedT) * contentOpacity;
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (backdropAlpha > 0.001)
+                IgnorePointer(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: backdropAlpha),
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              Positioned(
+                left: lerped.left,
+                top: lerped.top,
+                width: safeWidth,
+                height: safeHeight,
+                child: DecoratedBox(
+                  decoration: isCompleted
+                      ? const BoxDecoration()
+                      : BoxDecoration(
+                          borderRadius: BorderRadius.circular(radius),
+                          boxShadow: shadowAlpha > 0.001
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: shadowAlpha,
+                                    ),
+                                    blurRadius: 24.0 * (1.0 - clampedT) + 4.0,
+                                    offset: Offset(0, 6.0 * (1.0 - clampedT)),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                  child: ClipRRect(
+                    borderRadius: isCompleted
+                        ? BorderRadius.zero
+                        : BorderRadius.circular(radius),
+                    clipBehavior:
+                        isCompleted ? Clip.none : Clip.antiAlias,
+                    child: Opacity(
+                      opacity: contentOpacity,
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minWidth: screenSize.width,
+                        maxWidth: screenSize.width,
+                        minHeight: screenSize.height,
+                        maxHeight: screenSize.height,
+                        child: Transform.scale(
+                          scale: scale,
+                          alignment: Alignment.topCenter,
+                          child: innerChild,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+
+      return SlideTransition(
+        position: slideOut,
+        child: ScaleTransition(
+          scale: scaleOut,
+          child: _buildDimOverlay(dimOut, sharedChild),
+        ),
+      );
+    }
+
+    // 新页面从右侧滑入 + 轻微放大就位
+    final slideIn = Tween<Offset>(
+      begin: const Offset(1.0, 0.0),
+      end: Offset.zero,
+    ).animate(primaryCurve);
+
     return SlideTransition(
       position: slideOut,
       child: ScaleTransition(
         scale: scaleOut,
         child: SlideTransition(
           position: slideIn,
-          child: AnimatedBuilder(
-            animation: dimOut,
-            builder: (context, innerChild) {
-              if (dimOut.value <= 0.001) return innerChild!;
-              return Stack(
-                fit: StackFit.passthrough,
-                children: [
-                  innerChild!,
-                  IgnorePointer(
-                    child: ColoredBox(
-                      color: Colors.black.withValues(alpha: dimOut.value),
-                    ),
-                  ),
-                ],
-              );
-            },
-            child: DecoratedBox(
+          child: _buildDimOverlay(
+            dimOut,
+            DecoratedBox(
               decoration: BoxDecoration(
                 boxShadow: [
                   BoxShadow(
@@ -140,6 +307,29 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
           ),
         ),
       ),
+    );
+  }
+
+  /// 保持固定 Stack 树结构，避免 secondaryAnimation 启动/结束时重挂载下层页面 State 与视频播放器
+  Widget _buildDimOverlay(Animation<double> dimOut, Widget child) {
+    return AnimatedBuilder(
+      animation: dimOut,
+      child: child,
+      builder: (context, innerChild) {
+        final alpha = dimOut.value.clamp(0.0, 1.0);
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            innerChild!,
+            if (alpha > 0.001)
+              IgnorePointer(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: alpha),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

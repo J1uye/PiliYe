@@ -85,6 +85,19 @@ class _MiuixStudioPageState extends State<MiuixStudioPage> {
                           },
                         ),
                       ),
+                      MiuixPreferenceTile(
+                        title: 'SharedView 一镜到底转场',
+                        subtitle: '点击视频卡片从原位置无缝展开，返回精准缩回',
+                        trailing: MiuixSwitch(
+                          value: MiuixConfig.useSharedView.value,
+                          onChanged: (v) {
+                            MiuixConfig.setUseSharedView(v);
+                            SmartDialog.showToast(
+                              v ? '已开启 SharedView 一镜到底转场' : '已关闭 SharedView 一镜到底转场',
+                            );
+                          },
+                        ),
+                      ),
                     ],
                   ),
                 ),

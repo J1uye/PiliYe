@@ -8,6 +8,7 @@ import 'package:PiliPlus/common/widgets/video_popup_menu.dart';
 import 'package:PiliPlus/http/search.dart';
 import 'package:PiliPlus/models/horizontal_video_model.dart';
 import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
+import 'package:PiliPlus/piliye_miuix/miuix_motion.dart'; // [PiliYe-Miuix]
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -45,7 +46,14 @@ class VideoCardH extends StatelessWidget {
           InkWell(
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            onTap: onTap ?? () => pushVideoH(videoItem),
+            onTap: () {
+              MiuixSharedOrigin.capture(context, radius: 12); // [PiliYe-Miuix]
+              if (onTap != null) {
+                onTap!();
+              } else {
+                pushVideoH(videoItem);
+              }
+            },
             child: Padding(
               padding: const .symmetric(
                 horizontal: Style.safeSpace,

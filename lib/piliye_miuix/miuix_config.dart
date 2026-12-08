@@ -24,6 +24,7 @@ abstract final class MiuixConfig {
   static const String _keyFloatingNav = 'piliye_miuix_floating_nav';
   static const String _keySquircleCards = 'piliye_miuix_squircle_cards';
   static const String _keyFolmeMotion = 'piliye_miuix_folme_motion';
+  static const String _keySharedView = 'piliye_miuix_shared_view';
 
   static const List<MiuixAccentPreset> accentPresets = [
     MiuixAccentPreset(
@@ -53,6 +54,7 @@ abstract final class MiuixConfig {
   static final RxBool useFloatingNav = _readBool(_keyFloatingNav, true).obs;
   static final RxBool useSquircleCards = _readBool(_keySquircleCards, true).obs;
   static final RxBool useFolmeMotion = _readBool(_keyFolmeMotion, true).obs;
+  static final RxBool useSharedView = _readBool(_keySharedView, true).obs;
 
   static MiuixAccentPreset get currentAccent {
     final idx = accentIndex.value;
@@ -110,6 +112,11 @@ abstract final class MiuixConfig {
     await GStorage.setting.put(_keyFolmeMotion, value);
     _refreshAppTheme();
     Get.forceAppUpdate();
+  }
+
+  static Future<void> setUseSharedView(bool value) async {
+    useSharedView.value = value;
+    await GStorage.setting.put(_keySharedView, value);
   }
 
   static void _refreshAppTheme() {
