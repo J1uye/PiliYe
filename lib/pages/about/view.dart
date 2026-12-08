@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:PiliPlus/build_config.dart';
-import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
@@ -110,7 +109,7 @@ class _AboutPageState extends State<AboutPage> {
               height: 150,
               excludeFromSemantics: true,
               cacheWidth: 150.cacheSize(context),
-              Assets.logo,
+              'assets/images/piliye_logo.png', // [PiliYe-Miuix]
             ),
           ),
           ListTile(
@@ -122,10 +121,13 @@ class _AboutPageState extends State<AboutPage> {
             subtitle: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  '使用Flutter开发的B站第三方客户端',
-                  style: TextStyle(color: outline),
-                  semanticsLabel: '与你一起，发现不一样的世界',
+                Flexible(
+                  child: Text(
+                    '基于 PiliPlus 定制 · Miuix 澎湃风格客户端', // [PiliYe-Miuix]
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: outline),
+                    semanticsLabel: '与你一起，发现不一样的世界',
+                  ),
                 ),
                 const Icon(
                   Icons.accessibility_new,
@@ -174,6 +176,18 @@ Commit Hash: ${BuildConfig.commitHash}''',
             leading: const Icon(Icons.code),
             title: const Text('Source Code'),
             subtitle: Text(Constants.sourceCodeUrl, style: subTitleStyle),
+          ),
+          // [PiliYe-Miuix] 上游项目与致谢
+          ListTile(
+            onTap: () => PageUtils.launchURL(
+              'https://github.com/bggRGjQaUbCoE/PiliPlus',
+            ),
+            leading: const Icon(Icons.favorite_outline),
+            title: const Text('上游项目与致谢'),
+            subtitle: Text(
+              '基于 bggRGjQaUbCoE/PiliPlus 定制',
+              style: subTitleStyle,
+            ),
           ),
           if (Platform.isAndroid)
             ListTile(

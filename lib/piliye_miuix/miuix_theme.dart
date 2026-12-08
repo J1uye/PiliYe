@@ -40,15 +40,33 @@ abstract final class MiuixThemeOverlay {
         ? const Color(0xFFA1A1AA)
         : const Color(0xFF666666);
 
+    // [PiliYe-Miuix] 使用 Color.alphaBlend 生成实心柔和容器色与高对比度前景色，
+    // 避免 CustomToast 等组件调用 .withValues(alpha: 1.0) 时将半透明容器还原为纯 primary 导致文字隐身
+    final primaryContainer = Color.alphaBlend(
+      primary.withValues(alpha: isDark ? 0.24 : 0.14),
+      surface,
+    );
+    final onPrimaryContainer = Color.alphaBlend(
+      (isDark ? Colors.white : Colors.black).withValues(
+        alpha: isDark ? 0.45 : 0.18,
+      ),
+      primary,
+    );
+    final secondaryContainer = Color.alphaBlend(
+      primary.withValues(alpha: isDark ? 0.20 : 0.12),
+      surface,
+    );
+    final onSecondaryContainer = onPrimaryContainer;
+
     final colorScheme = base.colorScheme.copyWith(
       primary: primary,
       onPrimary: Colors.white,
-      primaryContainer: primary.withValues(alpha: isDark ? 0.22 : 0.14),
-      onPrimaryContainer: primary,
+      primaryContainer: primaryContainer,
+      onPrimaryContainer: onPrimaryContainer,
       inversePrimary: primary.withValues(alpha: isDark ? 0.85 : 0.75),
       secondary: primary,
-      secondaryContainer: primary.withValues(alpha: isDark ? 0.20 : 0.12),
-      onSecondaryContainer: primary,
+      secondaryContainer: secondaryContainer,
+      onSecondaryContainer: onSecondaryContainer,
       surface: bg,
       onSurface: onSurface,
       onSurfaceVariant: secondaryText,
