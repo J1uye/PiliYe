@@ -28,7 +28,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.piliplus"
+        // [PiliYe-Miuix] 独立 Android 包名，可与原版 PiliPlus 共存不覆盖
+        applicationId = "com.j1uye.piliye"
         minSdk = flutter.minSdkVersion
         targetSdk = 37
         versionCode = flutter.versionCode
@@ -55,9 +56,8 @@ android {
     }
 
     buildFeatures {
-        if (project.hasProperty("dev")) {
-            resValues = true
-        }
+        // [PiliYe-Miuix] 启用 resValues 以设置独立应用名 PiliYe
+        resValues = true
     }
 
     buildTypes {
@@ -70,7 +70,13 @@ android {
                 resValue(
                     type = "string",
                     name = "app_name",
-                    value = "PiliPlus dev",
+                    value = "PiliYe dev",
+                )
+            } else {
+                resValue(
+                    type = "string",
+                    name = "app_name",
+                    value = "PiliYe",
                 )
             }
             proguardFiles(
@@ -80,6 +86,11 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            resValue(
+                type = "string",
+                name = "app_name",
+                value = "PiliYe Debug",
+            )
         }
     }
 
