@@ -16,7 +16,9 @@
 
 - **独立架构设计**：所有定制主题、配置、组件与页面集中维护于 `lib/piliye_miuix/` 目录，最大限度减少对上游原库代码的侵入。
 - **Miuix 澎湃主题层**：支持浅色（`#F7F7F7` + 纯白卡片）与深色（`#000000` + `#1A1A1A` 卡片）双态层次，提供超椭圆大圆角（Squircle）卡片与多套主题种子色（澎湃蓝 / 哔哩粉 / 松石绿 / 星夜紫）。
-- **悬浮胶囊底栏**：首页底部提供磨砂悬浮胶囊导航栏，并支持一键切回原版底栏。
+- **悬浮胶囊底栏**：首页底部提供磨砂悬浮胶囊导航栏，支持跟手下滑隐藏与一键切回原版底栏。
+- **Folme 澎湃物理动画**：内置基于阻尼谐振子公式的 Folme 弹簧曲线，提供联动缩放页面转场（`MIUI 澎湃`）与移动端列表橡皮筋阻尼回弹。
+- **独立身份与共存**：使用独立 Android 包名（`com.j1uye.piliye`）、应用名与专属澎湃图标，可与原版 PiliPlus 共存。
 - **PiliYe · Miuix 外观中心**：在设置页提供独立入口，可随时开关澎湃外观、切换主题色与体验自定义交互组件。
 
 ### 适配平台
@@ -50,6 +52,7 @@
 
 - [bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)
 - [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)（HyperOS 澎湃 UI 设计风格参考）
+- [ChuxinNeko/flutter_miuix](https://github.com/ChuxinNeko/flutter_miuix)（Folme 物理弹簧动效思路参考）
 - [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
 - [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)
 - [media-kit](https://github.com/media-kit/media-kit)
