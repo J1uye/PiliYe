@@ -47,7 +47,12 @@ class VideoCardH extends StatelessWidget {
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             onTap: () {
-              MiuixSharedOrigin.capture(context, radius: 12); // [PiliYe-Miuix]
+              MiuixSharedOrigin.capture(
+                context,
+                radius: 12,
+                cover: videoItem.cover,
+                title: videoItem.title,
+              ); // [PiliYe-Miuix]
               if (onTap != null) {
                 onTap!();
               } else {

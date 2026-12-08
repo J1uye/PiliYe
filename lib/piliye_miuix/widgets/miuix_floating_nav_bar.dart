@@ -37,6 +37,12 @@ class MiuixFloatingNavBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final safeIndex = selectedIndex.clamp(0, destinations.length - 1).toInt();
+    final availableWidth =
+        (MediaQuery.sizeOf(context).width - 32).clamp(160.0, 460.0);
+    final targetWidth = (availableWidth * (2 / 3)).clamp(180.0, 306.0);
+    final minNeeded =
+        (destinations.length * 52.0).clamp(160.0, availableWidth);
+    final pillWidth = targetWidth < minNeeded ? minNeeded : targetWidth;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -47,12 +53,12 @@ class MiuixFloatingNavBar extends StatelessWidget {
       ),
       child: Center(
         heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+        child: SizedBox(
+          width: pillWidth,
           child: MiuixHazeSurface(
             borderRadius: const BorderRadius.all(Radius.circular(28)),
             blurSigma: 24,
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final itemWidth =

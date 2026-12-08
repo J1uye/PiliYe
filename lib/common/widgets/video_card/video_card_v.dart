@@ -93,7 +93,11 @@ class VideoCardV extends StatelessWidget {
         Card(
           child: InkWell(
             onTap: () {
-              MiuixSharedOrigin.capture(context); // [PiliYe-Miuix]
+              MiuixSharedOrigin.capture(
+                context,
+                cover: videoItem.cover,
+                title: videoItem.title,
+              ); // [PiliYe-Miuix]
               onPushDetail();
             },
             onLongPress: onLongPress,

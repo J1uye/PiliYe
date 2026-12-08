@@ -1,6 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:PiliPlus/piliye_miuix/miuix_config.dart';
+import 'package:PiliPlus/utils/image_utils.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,24 +53,39 @@ abstract final class FolmeCurves {
 
   /// 沉稳柔和曲线：适合大卡片与弹窗展开
   static final Curve gentle = FolmeSpringCurve(damping: 0.96, response: 0.46);
+
+  /// 舒展一镜到底曲线：适合 SharedView 卡片无缝放大与缩回
+  static final Curve sharedExpand = FolmeSpringCurve(
+    damping: 0.94,
+    response: 0.44,
+  );
 }
 
 /// SharedView 一镜到底转场源坐标捕获器
-/// 在点击视频卡片瞬间记录卡片的全局 Rect 与圆角半径，
+/// 在点击视频卡片瞬间记录卡片的全局 Rect、圆角半径与封面信息，
 /// 由紧随其后的 PageRoute 转场一次性消费，超过 1200ms 自动失效。
 abstract final class MiuixSharedOrigin {
   static const int _maxAgeMs = 1200;
 
   static Rect? _pendingRect;
   static double _pendingRadius = 18.0;
+  static String? _pendingCover;
+  static String? _pendingTitle;
   static int _capturedAtMs = 0;
 
-  /// 捕获当前卡片在屏幕中的全局坐标与圆角半径
-  static void capture(BuildContext context, {double radius = 18.0}) {
+  /// 捕获当前卡片在屏幕中的全局坐标、圆角与封面信息
+  static void capture(
+    BuildContext context, {
+    double radius = 18.0,
+    String? cover,
+    String? title,
+  }) {
     if (!MiuixConfig.enabled.value ||
         !MiuixConfig.useFolmeMotion.value ||
         !MiuixConfig.useSharedView.value) {
       _pendingRect = null;
+      _pendingCover = null;
+      _pendingTitle = null;
       return;
     }
     final renderObject = context.findRenderObject();
@@ -89,19 +107,25 @@ abstract final class MiuixSharedOrigin {
     }
     _pendingRect = offset & size;
     _pendingRadius = (!radius.isFinite || radius < 0) ? 0.0 : radius;
+    _pendingCover = cover;
+    _pendingTitle = title;
     _capturedAtMs = DateTime.now().millisecondsSinceEpoch;
   }
 
-  /// 消费最近一次捕获的卡片坐标（最多消费一次，超时 1200ms 返回 null）
-  static (Rect, double)? consume() {
+  /// 消费最近一次捕获的卡片坐标与封面信息（最多消费一次，超时 1200ms 返回 null）
+  static (Rect, double, String?, String?)? consume() {
     final rect = _pendingRect;
+    final cover = _pendingCover;
+    final title = _pendingTitle;
     _pendingRect = null;
+    _pendingCover = null;
+    _pendingTitle = null;
     if (rect == null) return null;
     final ageMs = DateTime.now().millisecondsSinceEpoch - _capturedAtMs;
     if (ageMs < 0 || ageMs > _maxAgeMs) {
       return null;
     }
-    return (rect, _pendingRadius);
+    return (rect, _pendingRadius, cover, title);
   }
 }
 
@@ -109,8 +133,8 @@ abstract final class MiuixSharedOrigin {
 class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
   const MiuixPageTransitionsBuilder();
 
-  static final Expando<(Rect, double)> _routeOrigins =
-      Expando<(Rect, double)>('miuix_shared_origin');
+  static final Expando<(Rect, double, String?, String?)> _routeOrigins =
+      Expando<(Rect, double, String?, String?)>('miuix_shared_origin');
   static final Expando<bool> _routeChecked =
       Expando<bool>('miuix_shared_checked');
 
@@ -132,14 +156,21 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
       }
     }
 
+    final origin = _routeOrigins[route];
+    final screenSize = MediaQuery.sizeOf(context);
+    final hasSharedOrigin =
+        origin != null && screenSize.width >= 1.0 && screenSize.height >= 1.0;
+
     final isUserGesture = route.popGestureInProgress;
+    final activePrimaryCurve =
+        hasSharedOrigin ? FolmeCurves.sharedExpand : FolmeCurves.standard;
 
     final primaryCurve = isUserGesture
         ? animation
         : CurvedAnimation(
             parent: animation,
-            curve: FolmeCurves.standard,
-            reverseCurve: FolmeCurves.standard.flipped,
+            curve: activePrimaryCurve,
+            reverseCurve: activePrimaryCurve.flipped,
           );
 
     final secondaryCurve = isUserGesture
@@ -166,13 +197,9 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
       end: 0.14,
     ).animate(secondaryCurve);
 
-    final origin = _routeOrigins[route];
-    final screenSize = MediaQuery.sizeOf(context);
-
-    if (origin != null &&
-        screenSize.width >= 1.0 &&
-        screenSize.height >= 1.0) {
-      final (sourceRect, sourceRadius) = origin;
+    if (hasSharedOrigin) {
+      final (sourceRect, sourceRadius, sourceCover, sourceTitle) = origin;
+      final hasCover = sourceCover != null && sourceCover.isNotEmpty;
       final fullRect = Offset.zero & screenSize;
       final clampedSourceRect = Rect.fromLTWH(
         sourceRect.left.clamp(-screenSize.width, screenSize.width),
@@ -201,16 +228,42 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
           final scaleX = safeWidth / screenSize.width;
           final scaleY = safeHeight / screenSize.height;
           final scale = isCompleted ? 1.0 : math.max(scaleX, scaleY);
-          final backdropAlpha = isCompleted ? 0.0 : 0.22 * clampedT;
-          final contentOpacity =
-              isCompleted ? 1.0 : (rawT * 4.0).clamp(0.0, 1.0);
-          final shadowAlpha =
-              isCompleted ? 0.0 : 0.18 * (1.0 - clampedT) * contentOpacity;
+          final backdropAlpha = isCompleted ? 0.0 : 0.24 * clampedT;
+          final blurSigma =
+              isCompleted ? 0.0 : (18.0 * clampedT).clamp(0.0, 18.0);
+          final contentOpacity = isCompleted
+              ? 1.0
+              : (hasCover
+                    ? ((rawT - 0.12) / 0.45).clamp(0.0, 1.0)
+                    : (rawT * 4.0).clamp(0.0, 1.0));
+          final coverOpacity =
+              (!isCompleted && hasCover)
+              ? (1.0 - (clampedT / 0.52)).clamp(0.0, 1.0)
+              : 0.0;
+          final shadowAlpha = isCompleted
+              ? 0.0
+              : (hasCover
+                    ? 0.20 * (1.0 - clampedT)
+                    : 0.18 * (1.0 - clampedT) * contentOpacity);
 
           return Stack(
             fit: StackFit.expand,
             children: [
-              if (backdropAlpha > 0.001)
+              if (!isCompleted && blurSigma >= 0.05)
+                IgnorePointer(
+                  child: ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: blurSigma,
+                        sigmaY: blurSigma,
+                      ),
+                      child: ColoredBox(
+                        color: Colors.black.withValues(alpha: backdropAlpha),
+                      ),
+                    ),
+                  ),
+                )
+              else if (backdropAlpha > 0.001)
                 IgnorePointer(
                   child: ColoredBox(
                     color: Colors.black.withValues(alpha: backdropAlpha),
@@ -244,22 +297,93 @@ class MiuixPageTransitionsBuilder extends PageTransitionsBuilder {
                     borderRadius: isCompleted
                         ? BorderRadius.zero
                         : BorderRadius.circular(radius),
-                    clipBehavior:
-                        isCompleted ? Clip.none : Clip.antiAlias,
-                    child: Opacity(
-                      opacity: contentOpacity,
-                      child: OverflowBox(
-                        alignment: Alignment.topCenter,
-                        minWidth: screenSize.width,
-                        maxWidth: screenSize.width,
-                        minHeight: screenSize.height,
-                        maxHeight: screenSize.height,
-                        child: Transform.scale(
-                          scale: scale,
-                          alignment: Alignment.topCenter,
-                          child: innerChild,
+                    clipBehavior: isCompleted ? Clip.none : Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Opacity(
+                          opacity: contentOpacity,
+                          child: OverflowBox(
+                            alignment: Alignment.topCenter,
+                            minWidth: screenSize.width,
+                            maxWidth: screenSize.width,
+                            minHeight: screenSize.height,
+                            maxHeight: screenSize.height,
+                            child: Transform.scale(
+                              scale: scale,
+                              alignment: Alignment.topCenter,
+                              child: innerChild,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (coverOpacity > 0.001)
+                          IgnorePointer(
+                            child: Opacity(
+                              opacity: coverOpacity,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  CachedNetworkImage(
+                                    imageUrl: ImageUtils.thumbnailUrl(
+                                      sourceCover,
+                                      1,
+                                    ),
+                                    fit: BoxFit.cover,
+                                    gaplessPlayback: true,
+                                    fadeInDuration: Duration.zero,
+                                    fadeOutDuration: Duration.zero,
+                                    placeholder: (_, _) =>
+                                        const SizedBox.shrink(),
+                                    errorBuilder: (_, _, _) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                  if (sourceTitle != null &&
+                                      sourceTitle.isNotEmpty)
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 0,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.black.withValues(
+                                                alpha: 0.62,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            10,
+                                            18,
+                                            10,
+                                            8,
+                                          ),
+                                          child: Text(
+                                            sourceTitle,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              decoration: TextDecoration.none,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                      ],
                     ),
                   ),
                 ),
