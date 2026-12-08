@@ -1,4 +1,5 @@
 import 'package:PiliPlus/piliye_miuix/miuix_config.dart';
+import 'package:PiliPlus/piliye_miuix/widgets/miuix_haze.dart';
 import 'package:PiliPlus/piliye_miuix/widgets/miuix_widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -20,9 +21,12 @@ class _MiuixStudioPageState extends State<MiuixStudioPage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Scaffold(
-      body: CustomScrollView(
+      body: Stack(
+        children: [
+          CustomScrollView(
         slivers: [
           SliverAppBar.large(
             title: const Text('Miuix 外观中心'),
@@ -209,6 +213,18 @@ class _MiuixStudioPageState extends State<MiuixStudioPage> {
                   ],
                 ),
               ]),
+            ),
+          ),
+        ],
+      ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: MiuixProgressiveBlurBar(
+              height: topInset > 0 ? topInset + 14 : 20,
+              fromTop: true,
+              blurSigma: 14,
             ),
           ),
         ],

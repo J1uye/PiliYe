@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:PiliPlus/piliye_miuix/miuix_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -314,78 +316,110 @@ Future<bool?> showMiuixSuperDialog({
   final secondaryBtnBg =
       isDark ? const Color(0xFF2E2E32) : const Color(0xFFF0F0F2);
 
+  final baseShape = MiuixThemeOverlay.squircleShape(28);
+  final borderSide = BorderSide(
+    color: isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.black.withValues(alpha: 0.06),
+    width: 0.8,
+  );
+  final cardShape = baseShape is OutlinedBorder
+      ? baseShape.copyWith(side: borderSide)
+      : baseShape;
+
   return showModalBottomSheet<bool>(
     context: context,
     backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: isDark ? 0.52 : 0.30),
+    clipBehavior: Clip.none,
     isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-        child: Material(
-          color: dialogBg,
-          shape: MiuixThemeOverlay.squircleShape(28),
-          clipBehavior: Clip.antiAlias,
+    builder: (ctx) {
+      final routeAnimation = ModalRoute.of(ctx)?.animation;
+      return AnimatedBuilder(
+        animation: routeAnimation ?? kAlwaysCompleteAnimation,
+        builder: (context, child) {
+          final progress = Curves.easeOutCubic.transform(
+            (routeAnimation?.value ?? 1.0).clamp(0.0, 1.0),
+          );
+          final sigma = 12.0 * progress;
+          if (sigma < 0.01) {
+            return child!;
+          }
+          return BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+            child: child,
+          );
+        },
+        child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: Material(
+              color: dialogBg,
+              shape: cardShape,
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: secondaryBtnBg,
-                          foregroundColor: cs.onSurface,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: MiuixThemeOverlay.squircleShape(16)
-                              as OutlinedBorder,
-                        ),
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        child: Text(cancelText),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: cs.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: MiuixThemeOverlay.squircleShape(16)
-                              as OutlinedBorder,
-                        ),
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        child: Text(confirmText),
+                    const SizedBox(height: 10),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: cs.onSurfaceVariant,
                       ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: secondaryBtnBg,
+                              foregroundColor: cs.onSurface,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: MiuixThemeOverlay.squircleShape(16)
+                                  as OutlinedBorder,
+                            ),
+                            onPressed: () => Navigator.of(ctx).pop(false),
+                            child: Text(cancelText),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: cs.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: MiuixThemeOverlay.squircleShape(16)
+                                  as OutlinedBorder,
+                            ),
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            child: Text(confirmText),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }

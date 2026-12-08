@@ -1,5 +1,5 @@
-import 'dart:ui';
-
+import 'package:PiliPlus/piliye_miuix/miuix_motion.dart';
+import 'package:PiliPlus/piliye_miuix/widgets/miuix_haze.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MiuixNavDestination {
@@ -29,63 +29,93 @@ class MiuixFloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (destinations.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cs = Theme.of(context).colorScheme;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-
-    final navBg = isDark
-        ? const Color(0xD918181A)
-        : const Color(0xDEFFFFFF);
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.10)
-        : Colors.black.withValues(alpha: 0.06);
+    final safeIndex = selectedIndex.clamp(0, destinations.length - 1).toInt();
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, bottomInset > 0 ? bottomInset : 14),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        bottomInset > 0 ? bottomInset : 14,
+      ),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.10),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: navBg,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: borderColor, width: 1),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      for (var i = 0; i < destinations.length; i++)
-                        Expanded(
-                          child: _MiuixNavItem(
-                            destination: destinations[i],
-                            selected: i == selectedIndex,
-                            primaryColor: cs.primary,
-                            mutedColor: cs.onSurfaceVariant,
-                            isDark: isDark,
-                            onTap: () => onDestinationSelected(i),
+          child: MiuixHazeSurface(
+            borderRadius: const BorderRadius.all(Radius.circular(28)),
+            blurSigma: 24,
+            padding: const EdgeInsets.all(6),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final itemWidth =
+                    constraints.maxWidth.isFinite && constraints.maxWidth > 0
+                    ? constraints.maxWidth / destinations.length
+                    : 0.0;
+
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (itemWidth > 0)
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 360),
+                        curve: FolmeCurves.bouncy,
+                        left: safeIndex * itemWidth,
+                        width: itemWidth,
+                        top: 0,
+                        bottom: 0,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(22),
+                              ),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  cs.primary.withValues(
+                                    alpha: isDark ? 0.28 : 0.16,
+                                  ),
+                                  cs.primary.withValues(
+                                    alpha: isDark ? 0.18 : 0.10,
+                                  ),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: cs.primary.withValues(
+                                  alpha: isDark ? 0.30 : 0.18,
+                                ),
+                                width: 0.8,
+                              ),
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                ),
-              ),
+                      ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < destinations.length; i++)
+                          Expanded(
+                            child: _MiuixNavItem(
+                              destination: destinations[i],
+                              selected: i == safeIndex,
+                              primaryColor: cs.primary,
+                              mutedColor: cs.onSurfaceVariant,
+                              onTap: () => onDestinationSelected(i),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -99,7 +129,6 @@ class _MiuixNavItem extends StatefulWidget {
   final bool selected;
   final Color primaryColor;
   final Color mutedColor;
-  final bool isDark;
   final VoidCallback onTap;
 
   const _MiuixNavItem({
@@ -107,7 +136,6 @@ class _MiuixNavItem extends StatefulWidget {
     required this.selected,
     required this.primaryColor,
     required this.mutedColor,
-    required this.isDark,
     required this.onTap,
   });
 
@@ -120,53 +148,60 @@ class _MiuixNavItemState extends State<_MiuixNavItem> {
 
   @override
   Widget build(BuildContext context) {
-    final activeBg = widget.primaryColor.withValues(
-      alpha: widget.isDark ? 0.22 : 0.13,
-    );
-    final fgColor = widget.selected ? widget.primaryColor : widget.mutedColor;
+    final targetColor = widget.selected
+        ? widget.primaryColor
+        : widget.mutedColor;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.92 : 1.0,
-        duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOutCubic,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-          decoration: BoxDecoration(
-            color: widget.selected ? activeBg : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconTheme(
-                data: IconThemeData(color: fgColor, size: 22),
-                child: widget.selected
-                    ? widget.destination.selectedIcon
-                    : widget.destination.icon,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                widget.destination.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight:
-                      widget.selected ? FontWeight.w700 : FontWeight.w500,
-                  color: fgColor,
-                ),
-              ),
-            ],
+    return Semantics(
+      selected: widget.selected,
+      button: true,
+      label: widget.destination.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _pressed ? 0.90 : (widget.selected ? 1.04 : 1.0),
+          duration: _pressed
+              ? const Duration(milliseconds: 120)
+              : const Duration(milliseconds: 300),
+          curve: _pressed ? Curves.easeOutCubic : FolmeCurves.bouncy,
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: targetColor),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              builder: (context, animatedColor, _) {
+                final fgColor = animatedColor ?? targetColor;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconTheme(
+                      data: IconThemeData(color: fgColor, size: 22),
+                      child: widget.selected
+                          ? widget.destination.selectedIcon
+                          : widget.destination.icon,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.destination.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: widget.selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: fgColor,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
