@@ -1,6 +1,5 @@
-import 'package:PiliPlus/main.dart' show MyApp;
+import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -105,9 +104,6 @@ abstract final class MiuixConfig {
   }
 
   static void _refreshAppTheme() {
-    final (light, dark) = MyApp.getAllTheme();
-    Get
-      ..changeTheme(ThemeUtils.isDarkMode ? dark : light)
-      ..forceAppUpdate();
+    Get.updateMyAppTheme();
   }
 }

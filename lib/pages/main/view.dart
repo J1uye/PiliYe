@@ -155,7 +155,7 @@ class _MainAppState extends PopScopeState<MainApp>
     if (_mainController.navigationBars.length > 1) {
       // [PiliYe-Miuix] 优先使用 Miuix 悬浮胶囊底栏，关闭时自动回退原库逻辑
       if (MiuixConfig.enabled.value && MiuixConfig.useFloatingNav.value) {
-        return Obx(
+        bottomNav = Obx(
           () => MiuixFloatingNavBar(
             onDestinationSelected: _mainController.setIndex,
             selectedIndex: _mainController.selectedIndex.value,
@@ -170,8 +170,7 @@ class _MainAppState extends PopScopeState<MainApp>
                 .toList(),
           ),
         );
-      }
-      if (_mainController.floatingNavBar) {
+      } else if (_mainController.floatingNavBar) {
         bottomNav = Obx(
           () => FloatingNavigationBar(
             onDestinationSelected: _mainController.setIndex,
