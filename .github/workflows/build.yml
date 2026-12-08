@@ -87,9 +87,10 @@ jobs:
               run: |
                   if [ ! -z "${{ secrets.SIGN_KEYSTORE_BASE64 }}" ]; then
                     echo "${{ secrets.SIGN_KEYSTORE_BASE64 }}" | base64 --decode > android/app/key.jks
+                    ACTUAL_ALIAS=$(keytool -list -keystore android/app/key.jks -storepass '${{ secrets.KEYSTORE_PASSWORD }}' 2>/dev/null | grep -i 'PrivateKeyEntry' | head -n 1 | cut -d',' -f1 | xargs)
                     echo storeFile='key.jks' >> android/key.properties
                     echo storePassword='${{ secrets.KEYSTORE_PASSWORD }}' >> android/key.properties
-                    echo keyAlias='${{ secrets.KEY_ALIAS }}' >> android/key.properties
+                    echo "keyAlias=${ACTUAL_ALIAS:-${{ secrets.KEY_ALIAS }}}" >> android/key.properties
                     echo keyPassword='${{ secrets.KEY_PASSWORD }}' >> android/key.properties
                   fi
 
