@@ -72,6 +72,19 @@ class _MiuixStudioPageState extends State<MiuixStudioPage> {
                           onChanged: MiuixConfig.setUseSquircleCards,
                         ),
                       ),
+                      MiuixPreferenceTile(
+                        title: 'Folme 澎湃物理动画',
+                        subtitle: '弹簧页面联动转场 + 全局列表橡皮筋阻尼回弹',
+                        trailing: MiuixSwitch(
+                          value: MiuixConfig.useFolmeMotion.value,
+                          onChanged: (v) {
+                            MiuixConfig.setUseFolmeMotion(v);
+                            SmartDialog.showToast(
+                              v ? '已开启 Folme 澎湃物理动画' : '已切换回原版动画',
+                            );
+                          },
+                        ),
+                      ),
                     ],
                   ),
                 ),

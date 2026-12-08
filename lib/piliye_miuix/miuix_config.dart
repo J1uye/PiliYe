@@ -23,6 +23,7 @@ abstract final class MiuixConfig {
   static const String _keyAccentIndex = 'piliye_miuix_accent_index';
   static const String _keyFloatingNav = 'piliye_miuix_floating_nav';
   static const String _keySquircleCards = 'piliye_miuix_squircle_cards';
+  static const String _keyFolmeMotion = 'piliye_miuix_folme_motion';
 
   static const List<MiuixAccentPreset> accentPresets = [
     MiuixAccentPreset(
@@ -51,6 +52,7 @@ abstract final class MiuixConfig {
   static final RxInt accentIndex = _readInt(_keyAccentIndex, 0).obs;
   static final RxBool useFloatingNav = _readBool(_keyFloatingNav, true).obs;
   static final RxBool useSquircleCards = _readBool(_keySquircleCards, true).obs;
+  static final RxBool useFolmeMotion = _readBool(_keyFolmeMotion, true).obs;
 
   static MiuixAccentPreset get currentAccent {
     final idx = accentIndex.value;
@@ -101,6 +103,13 @@ abstract final class MiuixConfig {
     useSquircleCards.value = value;
     await GStorage.setting.put(_keySquircleCards, value);
     _refreshAppTheme();
+  }
+
+  static Future<void> setUseFolmeMotion(bool value) async {
+    useFolmeMotion.value = value;
+    await GStorage.setting.put(_keyFolmeMotion, value);
+    _refreshAppTheme();
+    Get.forceAppUpdate();
   }
 
   static void _refreshAppTheme() {

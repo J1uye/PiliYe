@@ -25,6 +25,7 @@ import 'package:PiliPlus/models/common/theme/theme_type.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
 import 'package:PiliPlus/pages/setting/models/model.dart';
+import 'package:PiliPlus/piliye_miuix/miuix_config.dart'; // [PiliYe-Miuix]
 import 'package:PiliPlus/pages/setting/slide_color_picker.dart';
 import 'package:PiliPlus/pages/setting/widgets/dual_slider_dialog.dart';
 import 'package:PiliPlus/pages/setting/widgets/multi_select_dialog.dart';
@@ -122,7 +123,8 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     title: '页面过渡动画',
     leading: const Icon(Icons.animation),
-    getSubtitle: () => '当前：${Pref.pageTransition.name}',
+    // [PiliYe-Miuix] 原生转场由 Folme 澎湃物理动画接管，直接展示为 MIUI 澎湃
+    getSubtitle: () => '当前：${_transitionLabel(Pref.pageTransition)}',
     onTap: _showTransitionDialog,
   ),
   const SwitchModel(
@@ -692,16 +694,27 @@ void _showSpringDialog(BuildContext context, _) {
   );
 }
 
+// [PiliYe-Miuix] 将 native 选项显示为「MIUI 澎湃」并置顶展示
+String _transitionLabel(Transition t) => t == Transition.native
+    ? (MiuixConfig.enabled.value && MiuixConfig.useFolmeMotion.value
+          ? 'MIUI 澎湃'
+          : 'native')
+    : t.name;
+
 Future<void> _showTransitionDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
+  final ordered = [
+    Transition.native,
+    ...Transition.values.where((e) => e != Transition.native),
+  ];
   final res = await showDialog<Transition>(
     context: context,
     builder: (context) => SelectDialog<Transition>(
       title: '页面过渡动画',
       value: Pref.pageTransition,
-      values: Transition.values.map((e) => (e, e.name)).toList(),
+      values: ordered.map((e) => (e, _transitionLabel(e))).toList(),
     ),
   );
   if (res != null) {

@@ -1,4 +1,5 @@
 import 'package:PiliPlus/piliye_miuix/miuix_config.dart';
+import 'package:PiliPlus/piliye_miuix/miuix_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Miuix (HyperOS 澎湃设计语言) 主题叠加层
@@ -128,6 +129,17 @@ abstract final class MiuixThemeOverlay {
         overlayColor: primary.withValues(alpha: 0.16),
         trackHeight: 8,
       ),
+      pageTransitionsTheme: MiuixConfig.useFolmeMotion.value
+          ? const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: MiuixPageTransitionsBuilder(),
+                TargetPlatform.iOS: MiuixPageTransitionsBuilder(),
+                TargetPlatform.windows: MiuixPageTransitionsBuilder(),
+                TargetPlatform.macOS: MiuixPageTransitionsBuilder(),
+                TargetPlatform.linux: MiuixPageTransitionsBuilder(),
+              },
+            )
+          : base.pageTransitionsTheme,
     );
   }
 }

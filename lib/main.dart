@@ -9,6 +9,8 @@ import 'package:PiliPlus/common/widgets/scale_app.dart';
 import 'package:PiliPlus/common/widgets/scroll_behavior.dart';
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/models/common/theme/theme_color_type.dart';
+import 'package:PiliPlus/piliye_miuix/miuix_config.dart'; // [PiliYe-Miuix]
+import 'package:PiliPlus/piliye_miuix/miuix_motion.dart'; // [PiliYe-Miuix]
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
 import 'package:PiliPlus/router/app_pages.dart';
 import 'package:PiliPlus/services/account_service.dart';
@@ -319,7 +321,10 @@ class MyApp extends StatelessWidget {
       ],
       scrollBehavior: PlatformUtils.isDesktop
           ? const CustomScrollBehavior()
-          : null,
+          // [PiliYe-Miuix] 移动端启用 HyperOS 列表橡皮筋阻尼回弹
+          : (MiuixConfig.enabled.value && MiuixConfig.useFolmeMotion.value
+                ? const MiuixScrollBehavior()
+                : null),
     );
   }
 
